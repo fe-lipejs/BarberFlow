@@ -1,0 +1,112 @@
+/* frontend/src/index.css */
+
+/* Reset básico para tirar as margens padrão do navegador */
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  font-family: 'Inter', 'Segoe UI', Roboto, sans-serif;
+}
+
+/* =========================================
+   VARIÁVEIS DO TEMA PADRÃO (Escuro Moderno) 
+   ========================================= */
+:root {
+  --bg-color: #131314;
+  --panel-bg: #1e1f22;
+  --text-primary: #e3e3e3;
+  --text-secondary: #9aa0a6;
+  --brand-color: #8ab4f8; 
+  --brand-hover: #aecbfb;
+  --border-color: #3c4043;
+  --input-bg: #202124;
+}
+
+/* =========================================
+   VARIÁVEIS DO TEMA VINTAGE 
+   ========================================= */
+[data-theme="vintage"] {
+  --bg-color: #f4ece1;
+  --panel-bg: #ffffff;
+  --text-primary: #2c1e16;
+  --text-secondary: #5c4332;
+  --brand-color: #b7410e; 
+  --brand-hover: #d95e22;
+  --border-color: #d8c3af;
+  --input-bg: #fdfaf7;
+}
+
+/* Aplicando as variáveis no corpo do site */
+body {
+  background-color: var(--bg-color);
+  color: var(--text-primary);
+  /* Essa linha abaixo é a mágica que faz a cor mudar suavemente */
+  transition: background-color 0.4s ease, color 0.4s ease;
+  min-height: 100vh;
+}
+
+/* =========================================
+   ESTILIZAÇÃO DOS COMPONENTES
+   ========================================= */
+
+/* Os cartões do painel */
+.admin-card {
+  background-color: var(--panel-bg);
+  border: 1px solid var(--border-color);
+  border-radius: 12px;
+  padding: 30px;
+  box-shadow: 0 8px 16px rgba(0, 0, 0, 0.2);
+  transition: background-color 0.4s ease, border-color 0.4s ease;
+}
+
+h1, h2 {
+  margin-bottom: 10px;
+  letter-spacing: -0.5px;
+}
+
+/* Formulários */
+label {
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+  display: block;
+}
+
+input {
+  width: 100%;
+  padding: 12px 16px;
+  margin-top: 8px;
+  background-color: var(--input-bg);
+  border: 1px solid var(--border-color);
+  color: var(--text-primary);
+  border-radius: 8px;
+  outline: none;
+  font-size: 1rem;
+  transition: border-color 0.3s ease, box-shadow 0.3s ease;
+}
+
+input:focus {
+  border-color: var(--brand-color);
+  box-shadow: 0 0 0 2px rgba(138, 180, 248, 0.2); /* Efeito de brilho ao clicar */
+}
+
+/* Botões */
+button {
+  background-color: var(--brand-color);
+  color: var(--bg-color);
+  border: none;
+  padding: 12px 24px;
+  border-radius: 8px;
+  cursor: pointer;
+  font-weight: 600;
+  font-size: 1rem;
+  transition: background-color 0.3s ease, transform 0.1s ease;
+}
+
+button:hover {
+  background-color: var(--brand-hover);
+}
+
+button:active {
+  transform: scale(0.97); /* Efeito de 'apertado' ao clicar */
+}

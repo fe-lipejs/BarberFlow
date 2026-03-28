@@ -1,0 +1,89 @@
+/* frontend/src/index.css */
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  font-family: 'DM Sans', 'Inter', sans-serif;
+}
+
+body {
+  min-height: 100vh;
+}
+
+/* =========================================
+   REGRAS DE LAYOUT RESPONSIVO (PAINEL ADMIN)
+   ========================================= */
+
+/* Barra Lateral */
+.admin-sidebar {
+  width: 232px;
+  position: fixed;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 100;
+  transition: transform 0.3s ease-in-out;
+}
+
+/* Área Principal */
+.admin-main {
+  flex: 1;
+  margin-left: 232px;
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  transition: margin-left 0.3s ease;
+}
+
+/* Botão Menu Celular (Hambúrguer) */
+.hamburger-btn {
+  display: none;
+  background: none;
+  border: none;
+  cursor: pointer;
+  padding: 4px;
+}
+
+/* Fundo escuro quando o menu abre no celular */
+.mobile-overlay {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.5);
+  backdrop-filter: blur(2px);
+  z-index: 90;
+}
+
+/* ======== QUANDO ESTIVER NO CELULAR ======== */
+@media (max-width: 768px) {
+  .admin-sidebar {
+    transform: translateX(-100%); 
+  }
+  
+  .admin-sidebar.open {
+    transform: translateX(0);
+  }
+  
+  .admin-main {
+    margin-left: 0; 
+  }
+
+  .hamburger-btn {
+    display: block; 
+  }
+
+  .mobile-overlay.open {
+    display: block; 
+  }
+
+  .theme-grid {
+    grid-template-columns: repeat(2, 1fr) !important;
+  }
+}
+
+@media (max-width: 480px) {
+  .theme-grid {
+    grid-template-columns: 1fr !important;
+  }
+}
