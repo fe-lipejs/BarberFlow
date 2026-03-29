@@ -85,9 +85,9 @@ export default function CalendarManager({ T }) {
           </div>
           
           <div style={{ ...cardAlt, fontSize:13, color:T.textMuted, lineHeight:1.7 }}>
-            <p style={{ display: 'flex', alignItems: 'center', gap: '6px' }}><Lock size={14} color="#ef4444"/> <b style={{color:T.text}}>Vermelho</b> — Dia bloqueado</p>
-            <p style={{ display: 'flex', alignItems: 'center', gap: '6px', marginTop: '4px' }}><div style={{width: 12, height: 12, borderRadius: '50%', background: T.accent}}></div> <b style={{color:T.text}}>Sua Cor</b> — Possui agendamentos</p>
-            <p style={{marginTop:8}}>Clique em qualquer dia do calendário para bloquear ou desbloquear.</p>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}><Lock size={14} color="#ef4444"/> <b style={{color:T.text}}>Vermelho</b> — Dia bloqueado</div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginTop: '4px' }}><div style={{width: 12, height: 12, borderRadius: '50%', background: T.accent}}></div> <b style={{color:T.text}}>Sua Cor</b> — Possui agendamentos</div>
+            <div style={{marginTop:8}}>Clique em qualquer dia do calendário para bloquear ou desbloquear.</div>
           </div>
         </div>
 

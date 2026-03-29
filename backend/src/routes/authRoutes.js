@@ -3,7 +3,10 @@ const express = require('express');
 const router = express.Router();
 const authController = require('../controllers/authController');
 
-// Quando o React fizer um POST para /api/auth/login, chama o controller
+
 router.post('/login', authController.login);
+
+// NOVA: Rota de Cadastro de Barbearia
+router.post('/register', authController.register);
 
 module.exports = router;

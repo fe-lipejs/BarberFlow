@@ -1,92 +1,76 @@
 // frontend/src/pages/AdminLogin.jsx
-import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { THEMES } from '../utils/constants';
-import { Scissors, Lock, Mail, ArrowRight, Home } from 'lucide-react';
-import api from '../api'; // IMPORTANDO NOSSA CONEXÃO COM O NODE.JS
+import { useState, useEffect } from 'react';
+import { useNavigate, Link } from 'react-router-dom';
+import axios from 'axios';
+import { Scissors, Mail, Lock, ArrowRight, Home } from 'lucide-react';
 
 export default function AdminLogin() {
   const navigate = useNavigate();
-  const T = THEMES.obsidian;
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
 
-  const [email, setEmail] = useState('admin@navalhareal.com');
-  const [password, setPassword] = useState('12345678');
-  const [loading, setLoading] = useState(false); // Para dar um feedback visual
+  // SÓ REDIRECIONA SE O TOKEN REALMENTE EXISTIR NA SESSION
+  useEffect(() => {
+    const token = sessionStorage.getItem('@BarberFlow:token');
+    if (token) {
+      navigate('/admin', { replace: true });
+    }
+  }, [navigate]);
 
-  // ... (mantenha as variáveis de estilo pg, card, btn, etc. iguais) ...
-  const pg = { minHeight:"100vh", background:T.bg, color:T.text, fontFamily:"'DM Sans',sans-serif", display:"flex", alignItems:"center", justifyContent:"center", padding: "20px" };
-  const card = { background:T.surface, border:`1px solid ${T.border}`, borderRadius:24, padding: "40px", width: "100%", maxWidth: "420px", boxShadow: "0 20px 40px rgba(0,0,0,0.4)" };
-  const btn = { background:T.accent, color:T.btnText, border:"none", borderRadius:12, padding:"14px", fontWeight:700, cursor:"pointer", fontSize:16, width: "100%", display:"flex", alignItems:"center", justifyContent:"center", gap:"10px", transition:"all .15s", marginTop: "10px" };
-  const inpWrap = { position: "relative", marginBottom: "20px" };
-  const inpIcon = { position: "absolute", left: "16px", top: "50%", transform: "translateY(-50%)", color: T.textMuted };
-  const inp = { background:T.surfaceAlt, border:`1px solid ${T.border}`, borderRadius:12, padding:"14px 16px 14px 48px", color:T.text, fontSize:16, width:"100%", outline:"none", boxSizing:"border-box" };
-  const ghost = { background:"transparent", color:T.textMuted, border:"none", cursor:"pointer", fontSize:14, display:"flex", alignItems:"center", gap:"6px", marginTop: "20px" };
-
-  // A NOVA FUNÇÃO DE LOGIN REAL!
   const handleLogin = async (e) => {
     e.preventDefault();
     setLoading(true);
+    setError('');
 
     try {
-      // Bate lá no nosso Node.js
-      const response = await api.post('/auth/login', { email, password });
-      
-      // Se deu certo, o Node.js mandou o token e os dados do usuário. Vamos guardar no navegador!
-      localStorage.setItem('@BarberFlow:token', response.data.token);
-      localStorage.setItem('@BarberFlow:user', JSON.stringify(response.data.user));
+      const response = await axios.post('http://localhost:5000/api/auth/login', {
+        email,
+        password,
+      });
 
-      // Redireciona para o painel
-      navigate('/admin');
-      
-    } catch (error) {
-      // Se a senha estiver errada, o Node.js manda um erro 401
-      if (error.response) {
-        alert(error.response.data.error);
-      } else {
-        alert("Erro ao conectar com o servidor. O backend está rodando?");
-      }
+      // SALVANDO NA SESSION (SEGURANÇA ALTA)
+      sessionStorage.setItem('@BarberFlow:token', response.data.token);
+      sessionStorage.setItem('@BarberFlow:user', JSON.stringify(response.data.user));
+
+      // VAI PARA O ADMIN E SUBSTITUI A HISTÓRIA (IMPEDE VOLTAR)
+      navigate('/admin', { replace: true });
+    } catch (err) {
+      setError(err.response?.data?.error || 'Erro ao conectar com o servidor.');
     } finally {
       setLoading(false);
     }
   };
 
-  // ... (mantenha o return com o formulário igual, só mudando o texto do botão para mostrar "Carregando..." se o loading for true)
+  // ESTILOS (Mantenha os seus se preferir, aqui vai um padrão dark clean)
+  const containerStyle = { height: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#0a0a0b', fontFamily: "'DM Sans', sans-serif" };
+  const cardStyle = { background: '#141417', padding: '40px', borderRadius: '24px', width: '100%', maxWidth: '400px', border: '1px solid #232326', textAlign: 'center' };
+  const inputStyle = { width: '100%', padding: '14px', marginBottom: '15px', background: '#1c1c1f', border: '1px solid #2d2d30', borderRadius: '12px', color: '#fff', outline: 'none', boxSizing: 'border-box' };
+  const btnStyle = { width: '100%', padding: '14px', background: '#d4af37', color: '#000', border: 'none', borderRadius: '12px', fontWeight: '700', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '10px' };
+
   return (
-    <div style={pg}>
-      <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=DM+Sans:opsz,wght@9..40,400;500;700&display=swap" rel="stylesheet"/>
-      
-      <div style={card}>
-        {/* LOGO E TÍTULO */}
-        <div style={{ textAlign:"center", marginBottom:40 }}>
-          <div style={{ width:64, height:64, borderRadius:"50%", background:`linear-gradient(135deg,${T.accent},${T.accentLight})`, display:"flex", alignItems:"center", justifyContent:"center", color:T.bg, margin:"0 auto 20px", boxShadow:`0 8px 32px ${T.accent}44` }}>
-            <Scissors size={32} />
-          </div>
-          <h1 style={{ fontFamily:"'Playfair Display',serif", fontSize:32, fontWeight:800, marginBottom:8 }}>BarberFlow</h1>
-          <p style={{ color:T.textMuted }}>Área restrita do estabelecimento</p>
+    <div style={containerStyle}>
+      <div style={cardStyle}>
+        <div style={{ width: 60, height: 60, background: '#d4af3722', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 20px', color: '#d4af37' }}>
+          <Scissors size={28} />
         </div>
+        <h1 style={{ color: '#fff', fontSize: '24px', fontWeight: '800', marginBottom: '10px' }}>BarberFlow</h1>
+        <p style={{ color: '#a1a1aa', fontSize: '14px', marginBottom: '30px' }}>Área restrita do estabelecimento</p>
 
-        {/* FORMULÁRIO */}
+        {error && <div style={{ background: '#ef444415', color: '#ef4444', padding: '10px', borderRadius: '8px', fontSize: '13px', marginBottom: '20px' }}>{error}</div>}
+
         <form onSubmit={handleLogin}>
-          <div style={inpWrap}>
-            <Mail size={20} style={inpIcon} />
-            <input style={inp} type="email" placeholder="Seu e-mail profissional" value={email} onChange={e => setEmail(e.target.value)} required />
-          </div>
-
-          <div style={inpWrap}>
-            <Lock size={20} style={inpIcon} />
-            <input style={inp} type="password" placeholder="Sua senha secreta" value={password} onChange={e => setPassword(e.target.value)} required />
-          </div>
-
-          <button type="submit" style={btn} disabled={loading}>
-            {loading ? "Verificando..." : <>Entrar no Painel <ArrowRight size={20} /></>}
+          <input type="email" placeholder="E-mail" style={inputStyle} value={email} onChange={(e) => setEmail(e.target.value)} required />
+          <input type="password" placeholder="Senha" style={inputStyle} value={password} onChange={(e) => setPassword(e.target.value)} required />
+          <button type="submit" style={btnStyle} disabled={loading}>
+            {loading ? 'Entrando...' : 'Entrar no Painel'} <ArrowRight size={18} />
           </button>
         </form>
 
-        <div style={{ textAlign: 'center', display: 'flex', justifyContent: 'center' }}>
-            <button onClick={() => navigate("/")} style={ghost}>
-                <Home size={16} /> Voltar para o início
-            </button>
-        </div>
+        <Link to="/" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px', marginTop: '25px', color: '#a1a1aa', textDecoration: 'none', fontSize: '13px' }}>
+          <Home size={14} /> Voltar para o início
+        </Link>
       </div>
     </div>
   );

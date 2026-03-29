@@ -4,65 +4,49 @@ const cors = require('cors');
 const dotenv = require('dotenv');
 const path = require('path');
 const bcrypt = require('bcryptjs');
-const pool = require('./config/db'); // Puxando nossa conexão com o banco
+const pool = require('./config/db');
+const staffRoutes = require('./routes/staffRoutes');
+
+// Importação das Rotas
+const authRoutes = require('./routes/authRoutes');
+const shopRoutes = require('./routes/shopRoutes');
+const serviceRoutes = require('./routes/serviceRoutes'); 
+const appointmentRoutes = require('./routes/appointmentRoutes');
 
 dotenv.config();
-
 const app = express();
-// Importa as rotas de autenticação
-const authRoutes = require('./routes/authRoutes');
 
-// Middlewares (Configurações básicas)
+// Middlewares
 app.use(cors());
 app.use(express.json());
 
-// Avisa o Express para usar essas rotas no endereço /api/auth
+// Rotas da API (Removi as duplicadas)
 app.use('/api/auth', authRoutes);
+app.use('/api/shop', shopRoutes);
+app.use('/api/services', serviceRoutes);
+app.use('/api/appointments', appointmentRoutes);
+app.use('/api/staff', staffRoutes); 
 
-// Liberando a pasta 'uploads' para o React conseguir ler as imagens depois
-app.use('/uploads', express.static(path.join(__dirname, '../../uploads')));
+// Servindo arquivos estáticos (Uploads)
+app.use('/uploads', express.static(path.join(__dirname, '../uploads')));
 
-// ==========================================
-// ROTA MÁGICA DE SETUP (Cria o primeiro Admin)
-// ==========================================
+// Rota de Setup
 app.get('/api/setup', async (req, res) => {
   try {
     const [users] = await pool.query('SELECT * FROM users WHERE email = ?', ['admin@navalhareal.com']);
-    
-    if (users.length > 0) {
-      return res.json({ message: 'O Admin já existe no banco de dados!' });
-    }
+    if (users.length > 0) return res.json({ message: 'O Admin já existe!' });
 
-    // Criptografa a senha '12345678'
     const hashedPassword = await bcrypt.hash('12345678', 10);
-    
-    // Insere o admin no banco
     await pool.query(
       'INSERT INTO users (name, email, password, role) VALUES (?, ?, ?, ?)',
       ['Administrador', 'admin@navalhareal.com', hashedPassword, 'admin']
     );
-
-    res.json({ message: 'Admin criado com sucesso! E-mail: admin@navalhareal.com | Senha: 12345678' });
+    res.json({ message: 'Admin criado com sucesso!' });
   } catch (error) {
-    console.error(error);
     res.status(500).json({ error: 'Erro ao criar admin' });
   }
 });
 
-// ==========================================
-// ROTA DE TESTE (Para ver se o React está lendo o Node)
-// ==========================================
-app.get('/api/test', async (req, res) => {
-  try {
-    const [shop] = await pool.query('SELECT name, theme FROM shop WHERE id = 1');
-    res.json({ message: 'Conexão com MariaDB perfeita!', shop: shop[0] });
-  } catch (error) {
-    res.status(500).json({ error: 'Erro no banco de dados' });
-  }
-});
-
-
-// Ligando o servidor
 const PORT = process.env.PORT || 5000;
 app.listen(PORT, () => {
   console.log(`🚀 Servidor backend rodando na porta ${PORT}`);

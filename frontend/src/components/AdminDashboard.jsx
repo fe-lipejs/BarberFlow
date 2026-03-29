@@ -1,216 +1,220 @@
 // frontend/src/pages/AdminDashboard.jsx
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
+import axios from 'axios';
 import { THEMES, INIT_APTS } from '../utils/constants';
 
-// Ícones profissionais (Lucide React)
 import { 
   LayoutDashboard, CalendarDays, Scissors, Users, 
-  CalendarOff, Palette, Bell, LogOut, ExternalLink, Menu, X, DollarSign, Star
+  CalendarOff, Palette, Bell, LogOut, ExternalLink, Menu, X, DollarSign, Star, Upload, Image as ImageIcon
 } from 'lucide-react';
 
-// Importando componentes fatiados do Admin
 import AppointmentsManager from '../components/Admin/AppointmentsManager';
 import ServicesManager from '../components/Admin/ServicesManager';
 import StaffManager from '../components/Admin/StaffManager';
 import CalendarManager from '../components/Admin/CalendarManager';
 
-const NAV = [
-  { id:"dashboard", icon: LayoutDashboard, label:"Dashboard" },
-  { id:"appointments", icon: CalendarDays, label:"Agendamentos" },
-  { id:"services", icon: Scissors, label:"Serviços" },
-  { id:"staff", icon: Users, label:"Equipe" },
-  { id:"calendar", icon: CalendarOff, label:"Calendário" },
-  { id:"customize", icon: Palette, label:"Personalizar" },
-];
-
 export default function AdminDashboard() {
   const navigate = useNavigate();
-  
-  // ===================== SEGURANÇA DA ROTA (JWT) =====================
-  useEffect(() => {
-    const token = localStorage.getItem('@BarberFlow:token');
-    if (!token) {
-      navigate('/login'); // Expulsa se não tiver o crachá
-    }
-  }, [navigate]);
+  const token = localStorage.getItem('@BarberFlow:token');
 
-  // ===================== ESTADOS GLOBAIS DO ADMIN =====================
+  // ===================== ESTADOS GLOBAIS (SINCRONIZADOS COM O BANCO) =====================
+  const [shopData, setShopData] = useState({
+    name: "Carregando...",
+    bio: "",
+    logo_url: null,
+    theme: "obsidian",
+    operating_hours: null
+  });
+  
   const [adminSection, setAdminSection] = useState("dashboard");
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
-  const [themeId, setThemeId] = useState("obsidian");
-  const [shopName] = useState("Navalha Real");
-  
-  const [apts] = useState(INIT_APTS); // Mock temporário
   const [showNotif, setShowNotif] = useState(false);
+  const [apts] = useState(INIT_APTS);
 
-  const T = THEMES[themeId];
-  const todayA = apts.filter(a => a.date === "2026-03-28");
+  // Instância do Axios com o Token
+  const api = axios.create({
+    baseURL: 'http://localhost:5000/api',
+    headers: { Authorization: `Bearer ${token}` }
+  });
 
-  // ===================== ESTILOS REUTILIZÁVEIS =====================
-  const pg = { minHeight:"100vh", background:T.bg, color:T.text, fontFamily:"'DM Sans',sans-serif", display:"flex" };
-  const card = { background:T.surface, border:`1px solid ${T.border}`, borderRadius:16 };
-  const inp = { background:T.surfaceAlt, border:`1px solid ${T.border}`, borderRadius:12, padding:"12px", color:T.text, fontSize:14, width:"100%", outline:"none", boxSizing:"border-box", marginBottom: "15px" };
-
-  // ===================== SUB-COMPONENTES LOCAIS =====================
-  const DashboardView = () => {
-    const paid = todayA.reduce((s,a)=>s+a.paid,0);
-    return (
-      <div>
-        <p style={{ color:T.textMuted, marginBottom:24, fontSize:15 }}>Sábado, 28 de Março de 2026 (Mock)</p>
-        <div style={{ display:"grid", gridTemplateColumns:"repeat(auto-fit,minmax(150px,1fr))", gap:16, marginBottom:28 }}>
-          {[
-            { l:"Agendamentos Hoje", v:todayA.length, icon: CalendarDays, c:T.accent },
-            { l:"Faturamento Hoje", v:`R$ ${paid}`, icon: DollarSign, c:"#22c55e" },
-            { l:"Avaliação Média", v:"4.9", icon: Star, c:"#f59e0b" },
-          ].map(kpi => {
-            const KpiIcon = kpi.icon;
-            return (
-                <div key={kpi.l} style={{ ...card, padding:22 }}>
-                <div style={{ display:"flex", justifyContent:"space-between", marginBottom:12 }}>
-                    <span style={{ color:T.textMuted, fontSize:13 }}>{kpi.l}</span>
-                    <span style={{ color: kpi.c }}><KpiIcon size={22} fill={kpi.l === "Avaliação Média" ? "currentColor" : "none"} /></span>
-                </div>
-                <div style={{ fontSize:26, fontWeight:800, color:kpi.c }}>{kpi.v}</div>
-                </div>
-            )
-          })}
-        </div>
-      </div>
-    );
+  // ===================== BUSCAR DADOS REAIS DO BANCO AO ENTRAR =====================
+  const fetchShopSettings = async () => {
+    try {
+      const response = await api.get('/shop/settings');
+      setShopData({
+        ...response.data,
+        operating_hours: response.data.operating_hours || {
+          domingo: { isOpen: false, open: '09:00', close: '13:00' },
+          segunda: { isOpen: true, open: '09:00', close: '19:00' },
+          terca: { isOpen: true, open: '09:00', close: '19:00' },
+          quarta: { isOpen: true, open: '09:00', close: '19:00' },
+          quinta: { isOpen: true, open: '09:00', close: '19:00' },
+          sexta: { isOpen: true, open: '09:00', close: '20:00' },
+          sabado: { isOpen: true, open: '09:00', close: '18:00' },
+        }
+      });
+    } catch (error) {
+      if (error.response?.status === 401) navigate('/login');
+    }
   };
 
-  const CustomizeView = () => (
-    <div>
-      <p style={{ color:T.textMuted, marginBottom:32 }}>Personalize a aparência do seu link público.</p>
-      
-      <div style={{ ...card, padding:26, marginBottom:22 }}>
-        <h3 style={{ fontWeight:700, marginBottom:20, fontSize:17 }}>📝 Informações Básicas</h3>
-        <input style={inp} defaultValue={shopName} placeholder="Nome da Barbearia"/>
-        <textarea style={{ ...inp, minHeight: 80 }} defaultValue="A barbearia premium. Tradição, estilo e excelência." placeholder="Bio / Descrição"/>
-      </div>
+  useEffect(() => {
+    if (!token) navigate('/login');
+    else fetchShopSettings();
+  }, [token]);
 
-      <div style={{ ...card, padding:26, marginBottom:22 }}>
-        <h3 style={{ fontWeight:700, marginBottom:20, fontSize:17 }}>🎨 Escolha o Tema</h3>
-        <div className="theme-grid" style={{ display:"grid", gridTemplateColumns:"repeat(3,1fr)", gap:12 }}>
-          {Object.values(THEMES).map(th => (
-            <div key={th.id} onClick={() => setThemeId(th.id)}
-              style={{ borderRadius:12, overflow:"hidden", cursor:"pointer", border:`2px solid ${themeId===th.id?T.accent:"transparent"}`, transform:themeId===th.id?"scale(1.02)":"scale(1)" }}
-            >
-              <div style={{ height:56, background:`linear-gradient(135deg,${th.bg} 0%,${th.surfaceAlt} 100%)`, position:"relative" }}>
-                <div style={{ position:"absolute", bottom:0, left:0, right:0, height:4, background:`linear-gradient(90deg,${th.accent},${th.accentLight})` }}/>
-                <div style={{ position:"absolute", top:8, left:8, fontSize:14, color:th.accent }}>{th.emoji}</div>
+  const T = THEMES[shopData.theme] || THEMES.obsidian;
+
+  // ===================== SUB-COMPONENTES =====================
+  const DashboardView = () => (
+    <div>
+      <p style={{ color:T.textMuted, marginBottom:24, fontSize:15 }}>Sábado, 28 de Março de 2026</p>
+      <div style={{ display:"grid", gridTemplateColumns:"repeat(auto-fit,minmax(150px,1fr))", gap:16, marginBottom:28 }}>
+        {[
+          { l:"Agendamentos Hoje", v:apts.length, icon: CalendarDays, c:T.accent },
+          { l:"Faturamento Hoje", v:`R$ 450`, icon: DollarSign, c:"#22c55e" },
+          { l:"Avaliação Média", v:"4.9", icon: Star, c:"#f59e0b" },
+        ].map(kpi => {
+          const KpiIcon = kpi.icon;
+          return (
+            <div key={kpi.l} style={{ background:T.surface, border:`1px solid ${T.border}`, borderRadius:16, padding:22 }}>
+              <div style={{ display:"flex", justifyContent:"space-between", marginBottom:12 }}>
+                <span style={{ color:T.textMuted, fontSize:13 }}>{kpi.l}</span>
+                <span style={{ color: kpi.c }}><KpiIcon size={22} /></span>
               </div>
-              <div style={{ padding:"10px 12px", background:th.surface, borderTop:`1px solid ${th.border}` }}>
-                <div style={{ fontSize:12, fontWeight:700, color:th.text }}>{th.name}</div>
+              <div style={{ fontSize:26, fontWeight:800, color:kpi.c }}>{kpi.v}</div>
+            </div>
+          )
+        })}
+      </div>
+    </div>
+  );
+
+  const CustomizeView = () => {
+    const fileInputRef = useRef(null);
+    const [localData, setLocalData] = useState(shopData);
+
+    const handleSave = async () => {
+      try {
+        await api.put('/shop/settings', localData);
+        setShopData(localData); // Atualiza o global (sidebar, etc)
+        alert('Configurações salvas!');
+      } catch (e) { alert('Erro ao salvar'); }
+    };
+
+    const handleLogoUpload = async (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const formData = new FormData();
+      formData.append('logo', file);
+      try {
+        const res = await api.post('/shop/upload-logo', formData);
+        setLocalData({...localData, logo_url: res.data.logo_url});
+        setShopData({...shopData, logo_url: res.data.logo_url});
+        alert('Logo atualizada!');
+      } catch (e) { alert('Erro no upload'); }
+    };
+
+    return (
+      <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+           <h2 style={{ fontSize: 24, fontWeight: 700 }}>Personalizar Loja</h2>
+           <button onClick={handleSave} style={{ background: T.accent, color: T.bg, padding: "10px 20px", borderRadius: 8, fontWeight: 700, border: "none", cursor: "pointer" }}>Salvar Tudo</button>
+        </div>
+
+        {/* LOGO DINÂMICA */}
+        <div style={{ background: T.surface, padding: 26, borderRadius: 16, border: `1px solid ${T.border}` }}>
+          <h3 style={{ marginBottom: 20 }}>🖼️ Logomarca</h3>
+          <div style={{ display: 'flex', gap: 20, alignItems: 'center' }}>
+            <div style={{ width: 100, height: 100, borderRadius: '50%', background: T.surfaceAlt, overflow: 'hidden', border: `2px dashed ${T.border}`, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+              {localData.logo_url ? <img src={localData.logo_url} style={{ width: '100%', height: '100%', objectFit: 'cover' }} /> : <ImageIcon color={T.textMuted} />}
+            </div>
+            <input type="file" ref={fileInputRef} style={{ display: 'none' }} onChange={handleLogoUpload} />
+            <button onClick={() => fileInputRef.current.click()} style={{ background: T.surfaceAlt, color: T.text, border: `1px solid ${T.border}`, padding: '10px', borderRadius: 8, cursor: 'pointer' }}>Mudar Foto</button>
+          </div>
+        </div>
+
+        {/* INFO BÁSICA */}
+        <div style={{ background: T.surface, padding: 26, borderRadius: 16, border: `1px solid ${T.border}` }}>
+          <h3 style={{ marginBottom: 20 }}>📝 Identidade</h3>
+          <input style={{ background:T.surfaceAlt, border:`1px solid ${T.border}`, borderRadius:12, padding:12, color:T.text, width:'100%', marginBottom:15 }} value={localData.name} onChange={e => setLocalData({...localData, name: e.target.value})} />
+          <textarea style={{ background:T.surfaceAlt, border:`1px solid ${T.border}`, borderRadius:12, padding:12, color:T.text, width:'100%', minHeight:80 }} value={localData.bio} onChange={e => setLocalData({...localData, bio: e.target.value})} />
+        </div>
+
+        {/* HORÁRIOS DINÂMICOS */}
+        <div style={{ background: T.surface, padding: 26, borderRadius: 16, border: `1px solid ${T.border}` }}>
+          <h3 style={{ marginBottom: 20 }}>⏰ Horários</h3>
+          {Object.keys(localData.operating_hours).map(dia => (
+            <div key={dia} style={{ display: 'flex', justifyContent: 'space-between', padding: 10, borderBottom: `1px solid ${T.border}` }}>
+              <span style={{ textTransform: 'capitalize' }}>{dia}</span>
+              <div style={{ display: 'flex', gap: 10 }}>
+                <input type="checkbox" checked={localData.operating_hours[dia].isOpen} onChange={e => {
+                  const newHours = {...localData.operating_hours};
+                  newHours[dia].isOpen = e.target.checked;
+                  setLocalData({...localData, operating_hours: newHours});
+                }} />
+                {localData.operating_hours[dia].isOpen && (
+                  <>
+                    <input type="time" value={localData.operating_hours[dia].open} onChange={e => {
+                      const newHours = {...localData.operating_hours};
+                      newHours[dia].open = e.target.value;
+                      setLocalData({...localData, operating_hours: newHours});
+                    }} style={{ background: T.bg, color: T.text, border: 'none' }} />
+                    <input type="time" value={localData.operating_hours[dia].close} onChange={e => {
+                      const newHours = {...localData.operating_hours};
+                      newHours[dia].close = e.target.value;
+                      setLocalData({...localData, operating_hours: newHours});
+                    }} style={{ background: T.bg, color: T.text, border: 'none' }} />
+                  </>
+                )}
               </div>
             </div>
           ))}
         </div>
       </div>
-    </div>
-  );
+    );
+  };
 
-  // ===================== RENDERIZAÇÃO DO LAYOUT =====================
   return (
-    <div style={pg}>
-      <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=DM+Sans:opsz,wght@9..40,400;500;700&display=swap" rel="stylesheet"/>
-      
-      {/* OVERLAY: Fundo escuro no mobile */}
-      <div 
-        className={`mobile-overlay ${isSidebarOpen ? 'open' : ''}`} 
-        onClick={() => setIsSidebarOpen(false)} 
-      />
-
-      {/* 1. BARRA LATERAL (SIDEBAR) */}
-      <div 
-        className={`admin-sidebar ${isSidebarOpen ? 'open' : ''}`} 
-        style={{ background:T.surface, borderRight:`1px solid ${T.border}`, display:"flex", flexDirection:"column" }}
-      >
-        <div style={{ padding:"20px 18px", borderBottom:`1px solid ${T.border}`, display:"flex", justifyContent:"space-between", alignItems:"center" }}>
-          <div style={{ display:"flex", alignItems:"center", gap:10 }}>
-            <div style={{ width:38, height:38, borderRadius:"50%", background:`linear-gradient(135deg,${T.accent},${T.accentLight})`, display:"flex", alignItems:"center", justifyContent:"center", color:T.bg, fontSize:18, flexShrink:0 }}>
-                <Scissors size={20} />
-            </div>
-            <div>
-              <div style={{ fontWeight:700, fontSize:15, color: T.text }}>{shopName}</div>
-              <div style={{ color:T.textMuted, fontSize:12 }}>Painel Admin</div>
-            </div>
+    <div style={{ minHeight:"100vh", background:T.bg, color:T.text, display:"flex", fontFamily: "'DM Sans', sans-serif" }}>
+      {/* SIDEBAR */}
+      <div style={{ width: 260, background: T.surface, borderRight: `1px solid ${T.border}`, display: 'flex', flexDirection: 'column' }}>
+        <div style={{ padding: 20, borderBottom: `1px solid ${T.border}`, display: 'flex', alignItems: 'center', gap: 12 }}>
+          <div style={{ width: 40, height: 40, borderRadius: '50%', background: T.accent, overflow: 'hidden', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+            {shopData.logo_url ? <img src={shopData.logo_url} style={{ width: '100%', height: '100%', objectFit: 'cover' }} /> : <Scissors color={T.bg} />}
           </div>
-          <button className="hamburger-btn" style={{ color: T.text }} onClick={() => setIsSidebarOpen(false)}>
-            <X size={24} />
-          </button>
+          <div>
+            <div style={{ fontWeight: 700, fontSize: 14 }}>{shopData.name}</div>
+            <div style={{ fontSize: 11, color: T.textMuted }}>Painel Admin</div>
+          </div>
         </div>
-        
-        <nav style={{ flex:1, padding:"10px 0", overflowY:"auto" }}>
-          {NAV.map(item => {
-            const Icon = item.icon;
-            return (
-              <button key={item.id} 
-                onClick={() => { 
-                  setAdminSection(item.id);
-                  setIsSidebarOpen(false); 
-                }}
-                style={{ width:"100%", padding:"11px 18px", display:"flex", alignItems:"center", gap:12, background:adminSection===item.id?T.accentDim:"transparent", border:"none", cursor:"pointer", color:adminSection===item.id?T.accent:T.textMuted, fontSize:14, fontWeight:adminSection===item.id?700:400, textAlign:"left", borderLeft:`3px solid ${adminSection===item.id?T.accent:"transparent"}`, transition:"all .15s" }}
-              >
-                <Icon size={18} />
-                {item.label}
-              </button>
-            );
-          })}
+
+        <nav style={{ flex: 1, padding: '10px 0' }}>
+          {NAV.map(item => (
+            <button key={item.id} onClick={() => setAdminSection(item.id)} style={{ width: '100%', padding: '12px 20px', display: 'flex', alignItems: 'center', gap: 12, background: adminSection === item.id ? T.accentDim : 'transparent', border: 'none', color: adminSection === item.id ? T.accent : T.textMuted, cursor: 'pointer', textAlign: 'left', fontWeight: adminSection === item.id ? 700 : 400, borderLeft: `3px solid ${adminSection === item.id ? T.accent : 'transparent'}` }}>
+              <item.icon size={18} /> {item.label}
+            </button>
+          ))}
         </nav>
-        
-        <div style={{ padding:"8px 0", borderTop:`1px solid ${T.border}` }}>
-          <button onClick={() => navigate("/navalha-real")} style={{ width:"100%", padding:"10px 18px", display:"flex", alignItems:"center", gap:10, background:"none", border:"none", cursor:"pointer", color:T.textMuted, fontSize:13 }}>
-            <ExternalLink size={16} /> Ver loja pública
-          </button>
-          <button onClick={() => {
-            localStorage.removeItem('@BarberFlow:token'); 
-            localStorage.removeItem('@BarberFlow:user');
-            navigate("/login"); 
-          }} style={{ width:"100%", padding:"10px 18px", display:"flex", alignItems:"center", gap:10, background:"none", border:"none", cursor:"pointer", color:"#ef4444", fontSize:13 }}>
-            <LogOut size={16} /> Sair
-          </button>
-        </div>
+
+        <button onClick={() => { localStorage.clear(); window.location.replace('/login'); }} style={{ padding: 20, borderTop: `1px solid ${T.border}`, background: 'none', border: 'none', color: '#ef4444', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 10, fontSize: 14 }}>
+          <LogOut size={16} /> Sair do Sistema
+        </button>
       </div>
 
-      {/* 2. ÁREA PRINCIPAL (MAIN CONTENT) */}
-      <div className="admin-main">
-        
-        {/* Cabeçalho */}
-        <div style={{ height:60, background:T.surface, borderBottom:`1px solid ${T.border}`, display:"flex", alignItems:"center", justifyContent:"space-between", padding:"0 20px", position:"sticky", top:0, zIndex:40 }}>
-          
-          <div style={{ display: 'flex', alignItems: 'center', gap: '15px' }}>
-            <button 
-              className="hamburger-btn" 
-              style={{ color: T.text }} 
-              onClick={() => setIsSidebarOpen(true)}
-            >
-              <Menu size={24} />
-            </button>
-            <h1 style={{ fontSize:18, fontWeight:700 }}>{NAV.find(n=>n.id===adminSection)?.label}</h1>
-          </div>
-
-          <div style={{ display:"flex", alignItems:"center", gap:14 }}>
-            <button onClick={() => setShowNotif(!showNotif)} style={{ background:"none", border:"none", cursor:"pointer", color: T.textMuted }}>
-              <Bell size={20} />
-            </button>
-            <div style={{ width:34, height:34, borderRadius:"50%", background:`linear-gradient(135deg,${T.accent},${T.accentLight})`, display:"flex", alignItems:"center", justifyContent:"center", fontWeight:700, color:T.btnText, fontSize:15 }}>A</div>
-          </div>
-        </div>
-        
-        {/* Conteúdo Dinâmico */}
-        <div style={{ padding: "20px", flex:1 }}>
+      {/* MAIN */}
+      <div style={{ flex: 1, display: 'flex', flexDirection: 'column' }}>
+        <header style={{ height: 60, padding: '0 20px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', borderBottom: `1px solid ${T.border}`, background: T.surface }}>
+          <h1 style={{ fontSize: 18, fontWeight: 700 }}>{NAV.find(n => n.id === adminSection)?.label}</h1>
+          <Bell size={20} color={T.textMuted} />
+        </header>
+        <main style={{ padding: 30, overflowY: 'auto' }}>
           {adminSection === "dashboard" && <DashboardView />}
           {adminSection === "customize" && <CustomizeView />}
-          
-          {/* RENDERIZANDO OS COMPONENTES QUE CRIAMOS */}
-          {adminSection === "appointments" && <AppointmentsManager T={T} />}
           {adminSection === "services" && <ServicesManager T={T} />}
           {adminSection === "staff" && <StaffManager T={T} />}
-          {adminSection === "calendar" && <CalendarManager T={T} />}
-        </div>
-        
+        </main>
       </div>
     </div>
   );
